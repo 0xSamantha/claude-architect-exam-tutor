@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light" />
+<title>Claude Certified Architect — Foundations Mock Exam</title>
+<style>
+  :root {
+    --bg: #F6F3EE;
+    --card: #FFFFFF;
+    --ink: #24211D;
+    --muted: #6E675E;
+    --line: #E6E0D6;
+    --accent: #D97757;
+    --accent-dark: #C05F3F;
+    --ok: #2E7D5B;
+    --ok-bg: #EAF5EF;
+    --bad: #BE4B3B;
+    --bad-bg: #FBEDEA;
+    --chip: #EFEAE2;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { font: inherit; }
+
+  .wrap { max-width: 780px; margin: 0 auto; padding: 36px 20px 72px; }
+
+  .site-head { text-align: center; margin-bottom: 34px; }
+  .mark {
+    width: 42px; height: 42px; margin: 0 auto 14px;
+    border-radius: 12px; background: var(--accent);
+    display: grid; place-items: center;
+    color: #fff; font-size: 20px; font-weight: 600;
+  }
+  .site-head h1 {
+    margin: 0 0 4px;
+    font-family: ui-serif, Georgia, "Times New Roman", serif;
+    font-size: 1.75rem; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .site-head p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+  .screen[hidden] { display: none; }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 620px) { .modes { grid-template-columns: 1fr; } }
+
+  .mode-card {
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: 6px; text-align: left; cursor: pointer;
+    background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 16px; padding: 22px;
+    color: var(--ink);
+    transition: border-color .15s, transform .1s, box-shadow .15s;
+  }
+  .mode-card:hover { border-color: var(--accent); box-shadow: 0 6px 20px rgba(35, 30, 24, 0.06); }
+  .mode-card:active { transform: translateY(1px); }
+  .mode-kicker {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--accent-dark); font-weight: 700;
+  }
+  .mode-title { font-size: 1.15rem; font-weight: 650; }
+  .mode-desc { color: var(--muted); font-size: 0.9rem; flex: 1; }
+  .mode-cta { margin-top: 10px; color: var(--accent-dark); font-size: 0.9rem; font-weight: 600; }
+
+  .home-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    margin-top: 22px; padding: 0 4px;
+  }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .count { font-size: 0.85rem; color: var(--muted); }
+
+  .quiz-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip {
+    font-size: 0.78rem; font-weight: 600; padding: 5px 11px;
+    border-radius: 999px; background: var(--chip); color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.exam { background: #FBE9E2; color: var(--accent-dark); }
+  .chip.domain { background: #EDF1F7; color: #4E5A6B; }
+  .chip.timer.low { background: var(--bad-bg); color: var(--bad); }
+  .link-btn {
+    margin-left: auto;
+    border: 0; background: none; color: var(--muted);
+    font-size: 0.82rem; cursor: pointer; padding: 5px 7px; border-radius: 8px;
+  }
+  .link-btn:hover { color: var(--bad); background: var(--bad-bg); }
+
+  .bar { height: 5px; background: var(--chip); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .bar-fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s ease; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 26px;
+    box-shadow: 0 1px 2px rgba(35, 30, 24, 0.03);
+  }
+  .card h2 { margin: 0 0 18px; font-size: 1.18rem; font-weight: 650; line-height: 1.45; }
+  #q-text { white-space: pre-line; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 14px;
+    width: 100%; text-align: left;
+    background: #fff; border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+    color: var(--ink); cursor: pointer;
+    transition: border-color .15s, background .15s, opacity .15s;
+  }
+  .option:hover:not(.locked) { border-color: var(--accent); }
+  .option .badge {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--chip); color: var(--muted);
+    display: grid; place-items: center; font-size: 0.78rem; font-weight: 700;
+  }
+  .option .label { padding-top: 1px; font-size: 0.95rem; }
+  .option.selected { border-color: var(--accent); background: #FDF4F0; }
+  .option.selected .badge { background: var(--accent); color: #fff; }
+  .option.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .option.correct .badge { background: var(--ok); color: #fff; }
+  .option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .option.wrong .badge { background: var(--bad); color: #fff; }
+  .option.dim { opacity: 0.5; }
+  .option.locked { cursor: default; }
+
+  .feedback {
+    margin-top: 18px; padding: 14px 16px; border-radius: 12px;
+    font-size: 0.92rem; line-height: 1.55;
+  }
+  .feedback.ok { background: var(--ok-bg); border: 1px solid #CBE5D7; }
+  .feedback.bad { background: var(--bad-bg); border: 1px solid #F0CEC8; }
+  .feedback strong { display: block; margin-bottom: 3px; font-size: 0.92rem; }
+  .feedback.ok strong { color: var(--ok); }
+  .feedback.bad strong { color: var(--bad); }
+
+  .nav { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+  .spacer { flex: 1; }
+  .btn {
+    border: 0; border-radius: 11px; padding: 12px 22px;
+    font-size: 0.94rem; font-weight: 600; cursor: pointer;
+    transition: background .15s, opacity .15s;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--line); }
+  .btn.ghost:hover:not(:disabled) { border-color: var(--muted); color: var(--ink); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .score-hero { text-align: center; padding: 32px 24px; }
+  .score-kicker {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); font-weight: 700; margin-bottom: 6px;
+  }
+  .score-pct { font-size: 3.4rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .score-max { font-size: 1.3rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .score-sub { color: var(--muted); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+  .verdict {
+    display: inline-block; margin-top: 14px; padding: 6px 16px;
+    border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+  }
+  .verdict.pass { background: var(--ok-bg); color: var(--ok); }
+  .verdict.fail { background: var(--bad-bg); color: var(--bad); }
+  .pass-note { margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
+
+  .actions { display: flex; gap: 10px; justify-content: center; margin: 22px 0 8px; flex-wrap: wrap; }
+
+  .review-title { font-size: 1.05rem; font-weight: 650; margin: 30px 0 10px; }
+
+  .domain-list { display: flex; flex-direction: column; gap: 10px; }
+  .domain-row { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px; }
+  .domain-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-size: 0.88rem; }
+  .domain-name { font-weight: 600; }
+  .domain-score { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .domain-bar { height: 6px; background: var(--chip); border-radius: 999px; overflow: hidden; }
+  .domain-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .domain-bar.ok span { background: var(--ok); }
+  .domain-bar.bad span { background: var(--bad); }
+
+  .review-item { border-top: 1px solid var(--line); padding: 20px 2px; }
+  .review-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 10px; flex-wrap: wrap; }
+  .num {
+    flex: 0 0 auto; font-size: 0.72rem; font-weight: 700; color: var(--muted);
+    background: var(--chip); border-radius: 6px; padding: 2px 7px;
+  }
+  .tag {
+    display: inline-block; margin-left: 6px; padding: 1px 8px;
+    border-radius: 999px; font-size: 0.68rem; font-weight: 700; vertical-align: middle;
+  }
+  .tag-ok { background: var(--ok-bg); color: var(--ok); }
+  .tag-bad { background: var(--bad-bg); color: var(--bad); }
+  .tag-dom { background: #EDF1F7; color: #4E5A6B; margin-left: 0; }
+  .review-q { font-weight: 600; font-size: 0.97rem; }
+  .review-opts { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .review-option {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 7px 12px; border-radius: 8px; font-size: 0.88rem; color: var(--muted);
+  }
+  .review-option.correct { background: var(--ok-bg); color: var(--ink); }
+  .review-option.wrong { background: var(--bad-bg); color: var(--ink); }
+  .review-exp { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.55; }
+
+  .home-actions { display: flex; justify-content: center; margin-top: 18px; }
+  .history-btn {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 9px 18px; font-size: 0.88rem; font-weight: 600; color: var(--muted);
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .history-btn:hover { border-color: var(--accent); color: var(--ink); }
+
+  .insights-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .insights-head h1 {
+    font-family: ui-serif, Georgia, "Times New Roman", serif;
+    font-size: 1.4rem; font-weight: 600; margin: 0;
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 26px; }
+  @media (max-width: 620px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat-value { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .stat-label { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 620px) { .two-col { grid-template-columns: 1fr; } }
+  .qlist { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .qlist h3 {
+    font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin: 0 0 10px;
+  }
+  .qrow { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 0.84rem; min-width: 0; }
+  .qrow + .qrow { border-top: 1px solid var(--line); }
+  .qrow-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .qrow-score { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .qrow-score.ok { color: var(--ok); }
+  .qrow-score.bad { color: var(--bad); }
+
+  .sessions { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; }
+  .session-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; font-size: 0.86rem; flex-wrap: wrap; }
+  .session-row + .session-row { border-top: 1px solid var(--line); }
+  .session-mode {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted);
+  }
+  .session-mode.exam { background: #FBE9E2; color: var(--accent-dark); }
+  .session-date { color: var(--muted); }
+  .session-score { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .session-pass { color: var(--ok); }
+  .session-fail { color: var(--bad); }
+
+  .empty {
+    background: var(--card); border: 1px dashed var(--line); border-radius: 14px;
+    padding: 34px 24px; text-align: center; color: var(--muted); font-size: 0.92rem;
+  }
+  .insights-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+  .insights-note { font-size: 0.76rem; color: var(--muted); }
+
+  @media (max-width: 520px) {
+    .card { padding: 20px; }
+    .score-pct { font-size: 2.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site-head">
+    <div class="mark">C</div>
+    <h1>Claude Certified Architect</h1>
+    <p>Foundations mock exam · practice &amp; timed</p>
+  </header>
+
+  <section id="home" class="screen">
+    <div class="modes">
+      <button class="mode-card" id="start-practice">
+        <span class="mode-kicker">Study</span>
+        <span class="mode-title">Practice</span>
+        <span class="mode-desc">Instant feedback with an explanation after every question. No timer, no pressure.</span>
+        <span class="mode-cta">Start practice &rarr;</span>
+      </button>
+      <button class="mode-card" id="start-exam">
+        <span class="mode-kicker">Simulate</span>
+        <span class="mode-title">Timed mock exam</span>
+        <span class="mode-desc">120 minutes, no feedback until the end, then a scored review against the 720/1000 pass mark.</span>
+        <span class="mode-cta">Start exam &rarr;</span>
+      </button>
+    </div>
+    <div class="home-row">
+      <label class="check"><input type="checkbox" id="shuffle" /> Shuffle question order</label>
+      <span class="count" id="q-count"></span>
+    </div>
+    <div class="home-actions">
+      <button class="history-btn" id="open-insights">History &amp; insights</button>
+    </div>
+  </section>
+
+  <section id="quiz" class="screen" hidden>
+    <div class="quiz-top">
+      <span class="chip" id="mode-chip"></span>
+      <span class="chip" id="progress-chip"></span>
+      <span class="chip domain" id="domain-chip"></span>
+      <span class="chip timer" id="timer" hidden></span>
+      <button class="link-btn" id="quit">Quit</button>
+    </div>
+    <div class="bar"><div class="bar-fill" id="bar"></div></div>
+    <article class="card">
+      <h2 id="q-text"></h2>
+      <div id="options" class="options"></div>
+      <div id="feedback" class="feedback" hidden></div>
+    </article>
+    <div class="nav">
+      <button class="btn ghost" id="prev" hidden>&larr; Previous</button>
+      <span class="spacer"></span>
+      <button class="btn primary" id="next">Next &rarr;</button>
+    </div>
+  </section>
+
+  <section id="results" class="screen" hidden></section>
+
+  <section id="insights" class="screen" hidden></section>
+</div>
+
+<script>
+const EXAM_SECONDS = 120 * 60;
+const MAX_SCORE = 1000;
+const PASS_SCORE = 720;
+
+const DOMAINS = {
+  D1: { name: "Agentic Architecture & Orchestration", short: "Agentic Architecture" },
+  D2: { name: "Tool Design & MCP Integration", short: "Tool Design & MCP" },
+  D3: { name: "Claude Code Configuration & Workflows", short: "Claude Code Config" },
+  D4: { name: "Prompt Engineering & Structured Output", short: "Prompt Engineering" },
+  D5: { name: "Context Management & Reliability", short: "Context Management" }
+};
+
+const QUESTIONS = [
+  {
+    domain: "D1",
+    question: `Your agentic loop implementation uses the following termination logic:\n\nif "I've completed" in response.content[0].text:\n    break\n\nThe agent occasionally runs indefinitely or terminates mid-investigation. What is the correct approach?`,
+    options: [
+      "Add a maximum iteration counter (e.g., max_iterations=10) as the primary stopping mechanism to prevent infinite loops.",
+      "Check response.stop_reason == \"end_turn\" to terminate the loop, and continue when stop_reason == \"tool_use\".",
+      "Check whether the response contains any TextBlock content, as this indicates the model has produced its final answer.",
+      "Parse the response for keywords like \"done,\" \"complete,\" or \"finished\" to determine when the agent has concluded its work."
+    ],
+    answer: 1,
+    explanation: "Agentic loops must check stop_reason: \"tool_use\" means continue, \"end_turn\" means stop. Parsing response text is an anti-pattern. Iteration caps are fine as a secondary safety net, but not as the primary mechanism."
+  },
+  {
+    domain: "D1",
+    question: "After deploying the agent, logs reveal that 15% of refunds are processed without customer identity verification. The system prompt clearly states: \"Always verify customer identity using get_customer before processing any refund.\" What change provides the strongest reliability guarantee?",
+    options: [
+      "Add 5 few-shot examples showing the agent calling get_customer before every refund, covering various customer request patterns.",
+      "Implement a PreToolUse hook that blocks process_refund unless a verified customer ID from get_customer exists in the session state.",
+      "Rewrite the system prompt with stronger language: \"CRITICAL: You MUST call get_customer before process_refund. Failure to do so is a policy violation.\"",
+      "Add a validation layer that checks tool call sequences after each turn and sends a corrective prompt if get_customer was skipped."
+    ],
+    answer: 1,
+    explanation: "Hooks provide 100% deterministic enforcement. Prompt-based approaches have a non-zero failure rate — 15% is proof. Post-hoc validation catches errors after the fact but doesn't prevent them."
+  },
+  {
+    domain: "D1",
+    question: "A customer writes: \"I need to return order #8842 because the screen is cracked, AND I want to dispute the charge on order #7791 because it was unauthorized.\" How should the agent handle this?",
+    options: [
+      "Process both issues sequentially in the same turn, completing the return before starting the billing dispute.",
+      "Decompose the message into two distinct issues, investigate each in parallel using shared customer context, then synthesize a unified response.",
+      "Ask the customer which issue they'd like to address first, then handle them one at a time across separate turns.",
+      "Escalate immediately because multi-issue requests exceed the agent's complexity threshold."
+    ],
+    answer: 1,
+    explanation: "Multi-concern requests should be decomposed into distinct issues, investigated in parallel with shared context, then synthesized. Sequential is slower than needed, asking adds friction, and escalating undermines the resolution target."
+  },
+  {
+    domain: "D1",
+    question: "Your PostToolUse hook receives order data from the lookup_order tool. The tool returns timestamps as Unix integers, status as numeric codes (1=pending, 2=shipped, 3=delivered), and amounts without currency indicators. What should the hook do?",
+    options: [
+      "Pass the raw data through unchanged — the model can interpret numeric codes and Unix timestamps on its own.",
+      "Normalize timestamps to ISO 8601, map status codes to human-readable strings, and add the currency symbol from the customer's locale.",
+      "Convert the data into a natural language summary paragraph to make it easier for the model to understand.",
+      "Store the raw data in a side channel and provide only the fields the model needs for the current query."
+    ],
+    answer: 1,
+    explanation: "PostToolUse hooks normalize heterogeneous data formats (timestamps, status codes, currencies) before the model processes them. Raw data forces the model to interpret ambiguity, and prose loses structure."
+  },
+  {
+    domain: "D2",
+    question: "The get_customer and lookup_order tools both accept an identifier parameter and have nearly identical descriptions: \"Retrieves information using the provided identifier.\" Agents frequently call the wrong tool. What is the most effective first step?",
+    options: [
+      "Implement a routing classifier that analyzes the user's message and pre-selects the appropriate tool based on keyword detection.",
+      "Expand each tool's description to include accepted input formats, example queries, expected outputs, boundaries, and when to use it versus the other tool.",
+      "Consolidate both tools into a single lookup tool that internally routes to the correct backend based on the identifier format.",
+      "Add 8-10 few-shot examples to the system prompt showing correct tool selection for various queries."
+    ],
+    answer: 1,
+    explanation: "Tool descriptions are the primary selection mechanism, so minimal descriptions are the root cause. Fix descriptions first — low effort, high leverage. Classifiers are over-engineered, consolidation is more effort than a first step, and examples add tokens without fixing the cause."
+  },
+  {
+    domain: "D2",
+    question: "The process_refund tool fails with a generic error: {\"isError\": true, \"content\": \"Operation failed\"}. The agent responds to the customer: \"I'm sorry, something went wrong. Please try again later.\" What improvement to the tool's error response would most help the agent?",
+    options: [
+      "Include a detailed stack trace so the agent can diagnose the technical issue and explain it to the customer.",
+      "Return structured metadata: errorCategory (transient/validation/business/permission), isRetryable, and a customer_explanation field.",
+      "Return an HTTP status code (e.g., 500, 403) so the agent can look up the standard meaning.",
+      "Include a suggested_action field with exactly what the agent should say to the customer verbatim."
+    ],
+    answer: 1,
+    explanation: "Structured error metadata lets the agent choose the right recovery path and communicate appropriately. Stack traces are too technical, HTTP codes lack context, and verbatim scripts are too rigid."
+  },
+  {
+    domain: "D5",
+    question: "A customer says: \"I want to speak to a manager. This is ridiculous.\" The agent's current behavior is to first investigate the issue and attempt resolution before offering escalation. What should the agent do?",
+    options: [
+      "Investigate the issue quickly and present the resolution. If the customer reiterates their request, then escalate.",
+      "Escalate immediately. When a customer explicitly requests a human agent, honor the request without attempting investigation first.",
+      "Perform sentiment analysis and determine that the customer's frustration level warrants escalation.",
+      "Offer to resolve the issue and explain that wait times for human agents are currently long, to encourage the customer to continue with the AI."
+    ],
+    answer: 1,
+    explanation: "When a customer explicitly requests a human, honor it immediately. Don't investigate first, rely on sentiment analysis, or try to retain them with wait-time messaging."
+  },
+  {
+    domain: "D5",
+    question: "A get_customer call for \"Sarah Johnson\" returns three matching records in your system. How should the agent proceed?",
+    options: [
+      "Select the record with the most recent activity, as it is most likely the active customer.",
+      "Ask the customer for an additional identifier (email, phone number, or account number) to disambiguate.",
+      "Present all three records and ask the customer which one is theirs.",
+      "Select the record in the same geographic region as the customer's IP address."
+    ],
+    answer: 1,
+    explanation: "Multiple matches require disambiguation — ask for another identifier like email, phone, or account number. Don't guess from recency or IP address, and don't expose all records, which is a privacy risk."
+  },
+  {
+    domain: "D1",
+    question: "Your agent needs to: (1) verify customer identity, (2) look up order details, (3) check return eligibility, and (4) process the refund. Steps must happen in this exact order for compliance. Currently, steps are listed in the system prompt instructions. What architecture ensures 100% compliance with this sequence?",
+    options: [
+      "Number the steps clearly in the system prompt and add \"CRITICAL: Follow this exact sequence\" at the top.",
+      "Use few-shot examples demonstrating the correct step sequence across multiple scenarios.",
+      "Implement programmatic prerequisite gates that block each downstream tool call until its prerequisite has completed successfully.",
+      "Use tool_choice forced selection to call tools in the correct order across sequential turns."
+    ],
+    answer: 2,
+    explanation: "Compliance-critical sequences require programmatic enforcement: prerequisite gates block downstream tools until prerequisites complete. Prompt instructions and examples are probabilistic, and tool_choice only controls one tool per turn."
+  },
+  {
+    domain: "D1",
+    question: "When the agent must escalate to a human, the human agent will handle the case in a separate system without access to the AI conversation transcript. What information must the escalation include?",
+    options: [
+      "A link to the full AI conversation transcript so the human agent can review the discussion.",
+      "A structured handoff summary including customer ID, order details, root cause analysis, refund amount, and recommended action.",
+      "The customer's last message and the AI agent's last response.",
+      "Only the customer ID — the human agent can look up everything else in the CRM."
+    ],
+    answer: 1,
+    explanation: "A human without transcript access needs a self-contained structured handoff: customer ID, order details, root cause, amounts, and recommended action. A transcript link assumes access; last message or ID alone is insufficient."
+  },
+  {
+    domain: "D1",
+    question: "You want to add the process_refund tool to the agent but ensure refunds above $500 are automatically routed to a human approver. The compliance team requires 100% enforcement. Which approach is correct?",
+    options: [
+      "Add the policy to the system prompt: \"For refunds above $500, always use escalate_to_human instead of process_refund.\"",
+      "Implement a PreToolUse hook that intercepts process_refund calls, checks the amount, and redirects amounts over $500 to human escalation.",
+      "Configure two versions of the tool: process_refund_small (≤$500) and process_refund_large (>$500, requires human approval).",
+      "Use few-shot examples showing the agent escalating high-value refunds while processing low-value ones autonomously."
+    ],
+    answer: 1,
+    explanation: "100% enforcement requires a PreToolUse hook. Prompts and few-shot examples are probabilistic, and two tool variants don't prevent the agent from calling the wrong one."
+  },
+  {
+    domain: "D5",
+    question: "During a long support session with multiple order lookups, the agent starts confusing details from earlier orders with the current one, citing incorrect amounts and dates. What is the root cause and fix?",
+    options: [
+      "The model's temperature is too high, causing hallucinated details. Lower the temperature parameter.",
+      "Verbose tool results are accumulating in context. Implement a PostToolUse hook to trim each lookup_order result to only the relevant fields.",
+      "The model needs a larger context window. Upgrade to a higher-tier model.",
+      "The agent should clear its conversation history after each resolved issue."
+    ],
+    answer: 1,
+    explanation: "Verbose tool results accumulate in context and cause confusion. A PostToolUse hook that trims results to relevant fields fixes the root cause. Temperature, context size, and history clearing don't address it."
+  },
+  {
+    domain: "D2",
+    question: "The lookup_order tool sometimes returns empty results ({\"orders\": []}) when the customer provides a valid order number. Investigation reveals this happens during database maintenance windows. The agent currently treats this as \"no order found\" and tells the customer their order doesn't exist. How should the error handling be improved?",
+    options: [
+      "Add retry logic with exponential backoff inside the tool, returning results once the database is available.",
+      "Distinguish between a successful query returning no matches (isError: false, empty results = no matching order) and an access failure (isError: true, errorCategory: \"transient\", isRetryable: true = database unavailable).",
+      "Cache order data locally so the agent can serve results even when the database is down.",
+      "Add a message to the system prompt: \"If lookup_order returns empty, inform the customer that the system may be temporarily unavailable.\""
+    ],
+    answer: 1,
+    explanation: "The tool must distinguish \"no matches found\" (valid result, isError: false) from \"database unavailable\" (transient error, isError: true, retryable). Retry logic helps but doesn't fix the reporting; caching and prompt tweaks miss the core issue."
+  },
+  {
+    domain: "D2",
+    question: "Your support agent has access to 18 MCP tools covering customer data, orders, refunds, billing, shipping, product catalog, knowledge base, and escalation. Tool selection accuracy has dropped to 60%. What's the most effective architectural change?",
+    options: [
+      "Add detailed descriptions to all 18 tools and add few-shot examples for the most commonly confused pairs.",
+      "Reduce the agent's tool set to 4-5 core tools relevant to its primary function, routing specialized tasks to dedicated subagents with their own scoped tool sets.",
+      "Implement a tool routing classifier that analyzes each message and pre-selects the 3 most relevant tools.",
+      "Organize tools into categories in the system prompt and instruct the agent to first identify the category, then select the tool."
+    ],
+    answer: 1,
+    explanation: "18 tools degrade selection reliability. Reduce to 4-5 core tools per agent and route specialized tasks to subagents with scoped tools. Better descriptions help but don't solve the fundamental cognitive load; classifiers add complexity."
+  },
+  {
+    domain: "D5",
+    question: "A customer escalation policy states: \"Escalate when the customer's request falls outside documented policies.\" A customer asks for a competitor price match. Your price adjustment policy covers only matching your own website's lower prices. What should the agent do?",
+    options: [
+      "Deny the request because competitor price matching isn't in the policy.",
+      "Attempt the price match since the customer's request is reasonable and similar to an existing policy.",
+      "Escalate to a human agent because the policy is silent on competitor price matching — this is a policy gap.",
+      "Ask the customer to provide a link to the competitor's price for verification before deciding."
+    ],
+    answer: 2,
+    explanation: "When policy is silent on a request, escalate — this is a policy gap. Denying may lose a valid customer, attempting exceeds the agent's authority, and verification doesn't establish policy."
+  },
+  {
+    domain: "D1",
+    question: "Your coordinator agent's AgentDefinition has allowedTools: [\"web_search\", \"analyze_document\"]. When the coordinator tries to spawn a subagent using the Task tool, it fails silently. What is the problem?",
+    options: [
+      "The coordinator needs allowedTools: [\"Task\"] (or a list that includes \"Task\") to be able to spawn subagents.",
+      "The Task tool must be explicitly registered in the .mcp.json configuration file.",
+      "Subagent definitions must be loaded into the coordinator's system prompt before they can be invoked.",
+      "The coordinator needs a spawn_subagent flag set to true in its AgentDefinition."
+    ],
+    answer: 0,
+    explanation: "The coordinator's allowedTools must include \"Task\" to spawn subagents; without it the Task call fails. .mcp.json, system prompts, and AgentDefinition flags are not the mechanism for enabling subagent spawning."
+  },
+  {
+    domain: "D1",
+    question: "The web search subagent finds 12 relevant articles about renewable energy policy. You need to pass these results to the synthesis subagent. How should you transfer this context?",
+    options: [
+      "Store the results in a shared database and give the synthesis subagent the database query to retrieve them.",
+      "Include the complete search results directly in the synthesis subagent's Task prompt, with content separated from metadata (source URLs, dates, document names).",
+      "The synthesis subagent automatically inherits the coordinator's context, which includes the web search results.",
+      "Save the results to a file and instruct the synthesis subagent to read the file using the Read tool."
+    ],
+    answer: 1,
+    explanation: "Subagents have isolated context and don't inherit the coordinator's history. Pass findings explicitly in the Task prompt, separating content from metadata. Shared databases and files add unnecessary complexity; automatic inheritance is a common misconception."
+  },
+  {
+    domain: "D1",
+    question: "You want the web search and document analysis subagents to execute simultaneously on different aspects of a research topic. How should you implement parallel execution?",
+    options: [
+      "Use Python threading to spawn both subagents in separate threads from your application code.",
+      "Have the coordinator emit multiple Task tool calls in a single response — one for each subagent.",
+      "Configure parallel: true in each subagent's AgentDefinition.",
+      "Have the coordinator send the first Task call, wait for it to complete, then send the second."
+    ],
+    answer: 1,
+    explanation: "Parallel execution is achieved by emitting multiple Task calls in a single coordinator response. Python threading is application-level, parallel: true isn't a real option, and sequential calls aren't parallel."
+  },
+  {
+    domain: "D1",
+    question: "After researching \"global food security challenges,\" the final report discusses only crop production, omitting supply chain disruption, climate adaptation, and nutritional equity. Coordinator logs show it decomposed the topic into: \"wheat production trends,\" \"rice yield forecasting,\" and \"corn production technology.\" What is the root cause?",
+    options: [
+      "The web search subagent's queries were too narrow and only returned crop-specific results.",
+      "The coordinator's task decomposition was too narrow, assigning subtasks that only covered one dimension of the topic.",
+      "The synthesis subagent failed to identify coverage gaps and request additional research on missing areas.",
+      "The document analysis subagent filtered out non-production-related sources."
+    ],
+    answer: 1,
+    explanation: "The coordinator decomposed a broad topic into narrow crop-production subtasks. Subagents executed their assigned scope correctly — the root cause is the decomposition, not the downstream agents."
+  },
+  {
+    domain: "D2",
+    question: "The synthesis subagent needs to verify simple facts (dates, names, statistics) 85% of the time during synthesis. Currently, each verification round-trips through the coordinator to the web search subagent, adding 40% latency. What's the best fix?",
+    options: [
+      "Give the synthesis subagent access to all web search tools so it can verify anything directly.",
+      "Give the synthesis subagent a scoped verify_fact tool for simple lookups, while complex verifications continue routing through the coordinator.",
+      "Have the web search subagent proactively cache extra context around each source to anticipate verification needs.",
+      "Have the synthesis subagent batch all verification requests and submit them at the end of its pass."
+    ],
+    answer: 1,
+    explanation: "A scoped cross-role tool covers the 85% common case while complex checks stay routed. Full tool access breaks separation of concerns, caching can't predict needs, and batching creates blocking dependencies."
+  },
+  {
+    domain: "D2",
+    question: "The web search subagent encounters a timeout while searching for academic papers on AI ethics. It has found 3 of the expected 8 sources before the timeout. How should it report this to the coordinator?",
+    options: [
+      "Return a generic error: {\"status\": \"error\", \"message\": \"Search timed out\"}",
+      "Return an empty result set marked as successful to avoid disrupting the workflow.",
+      "Return structured error context: {\"status\": \"partial_failure\", \"failure_type\": \"timeout\", \"partial_results\": [...3 sources...], \"attempted_query\": \"...\", \"alternatives\": [\"try academic database\", \"narrow search scope\"]}",
+      "Throw an exception that terminates the entire research workflow."
+    ],
+    answer: 2,
+    explanation: "Structured partial-failure context lets the coordinator recover intelligently. Generic errors hide context, silent success suppresses recovery, and exceptions discard valuable partial results."
+  },
+  {
+    domain: "D2",
+    question: "Your synthesis subagent has access to 15 tools including web search, document analysis, file operations, and database queries. Despite clear synthesis instructions, it frequently attempts its own web searches instead of synthesizing the provided findings. What's the issue?",
+    options: [
+      "The system prompt needs stronger instructions to \"only synthesize, never search.\"",
+      "The subagent has too many tools outside its specialization. Restrict its tool set to synthesis-relevant tools only (e.g., verify_fact, format_report).",
+      "The synthesis instructions should be moved from the system prompt to a skill file.",
+      "Add few-shot examples showing the synthesis subagent using only synthesis tools."
+    ],
+    answer: 1,
+    explanation: "Too many out-of-scope tools invite misuse. Restrict the tool set to synthesis-relevant tools. Stronger prompts are probabilistic, skills don't change tool distribution, and few-shot helps but doesn't fix the root cause."
+  },
+  {
+    domain: "D5",
+    question: "Two credible sources provide conflicting statistics: Forbes reports the AI market at $150B (January 2025) and McKinsey reports $180B (March 2025). How should the synthesis subagent handle this?",
+    options: [
+      "Average the two values and report: \"The AI market is valued at approximately $165B.\"",
+      "Use the more recent source (McKinsey, March 2025) as the authoritative figure.",
+      "Preserve both values with source attribution— noting dates and potential methodological differences — and structure the report to distinguish established from contested findings.",
+      "Flag this as a data quality issue and exclude the statistic from the report entirely."
+    ],
+    answer: 2,
+    explanation: "Preserve both values with attribution, dates, and methodological notes, distinguishing established from contested findings. Averaging, picking the newer source, or excluding the stat all lose information."
+  },
+  {
+    domain: "D5",
+    question: "The document analysis subagent returns findings as unstructured prose: \"There's interesting research showing AI market growth. Several studies confirm this trend.\" Downstream synthesis loses all source attribution. What change to the subagent's output format fixes this?",
+    options: [
+      "Add \"include citations\" to the document analysis subagent's system prompt.",
+      "Require the subagent to output structured claim-source mappings: each finding includes a claim, evidence excerpt, source URL/name, page number, and publication date.",
+      "Have the coordinator extract citations from the prose output before passing to synthesis.",
+      "Post-process the synthesis output with a separate citation-extraction step."
+    ],
+    answer: 1,
+    explanation: "Structured claim-source mappings preserve provenance through the pipeline. Vague instructions don't help, and post-processing cannot recover attribution that was lost upstream."
+  },
+  {
+    domain: "D1",
+    question: "The coordinator needs to resume a research workflow after a system crash. The web search and document analysis phases completed before the crash, but synthesis hadn't started. How should crash recovery be implemented?",
+    options: [
+      "Re-run the entire workflow from scratch since partial state may be corrupted.",
+      "Save a manifest.json where each agent exports structured state. On resume, the coordinator loads the manifest and injects completed agent states into prompts.",
+      "Use --resume to automatically restore the coordinator's conversation context from before the crash.",
+      "Implement a message queue that replays unprocessed tasks from a persistent log."
+    ],
+    answer: 1,
+    explanation: "Structured manifests of each agent's state enable targeted recovery. Re-running everything is wasteful, --resume may not persist agent state across crashes, and queues are over-engineered for this pattern."
+  },
+  {
+    domain: "D1",
+    question: "Your coordinator dynamically selects which subagents to invoke based on the query. For the query \"Compare renewable energy costs in Europe,\" it invokes all four subagents (web search, document analysis, synthesis, report generation) sequentially as a fixed pipeline. What's the problem?",
+    options: [
+      "Nothing — a sequential pipeline is the correct approach for comprehensive research.",
+      "The coordinator should analyze query requirements and dynamically select only the needed subagents, rather than always routing through the full pipeline.",
+      "The pipeline should run in parallel instead of sequentially.",
+      "The report generation subagent should be merged with the synthesis subagent."
+    ],
+    answer: 1,
+    explanation: "The coordinator should analyze the query and dynamically select only the subagents needed, rather than always running the full pipeline. Many queries don't need all four stages."
+  },
+  {
+    domain: "D5",
+    question: "Your research reports have grown too long, and stakeholders complain they can't find key findings. The coordinator currently concatenates raw subagent outputs into one document. What structural improvement addresses this?",
+    options: [
+      "Set a maximum word count for each subagent's output.",
+      "Place key findings summaries at the beginning of the aggregated output, with detailed results in clearly-labeled sections, to mitigate the lost-in-the-middle effect.",
+      "Use /compact to condense the report before delivering it.",
+      "Have each subagent rank its findings by importance and only include the top 5."
+    ],
+    answer: 1,
+    explanation: "Counter the lost-in-the-middle effect: put key findings up front with clear section headers before detailed results. Word limits lose information, /compact is for conversation history, and top-5 truncation is arbitrary."
+  },
+  {
+    domain: "D2",
+    question: "You need to configure an MCP server for your research pipeline that requires a GitHub API token. The project is worked on by a team of 5 researchers. Where should you configure the MCP server and how should you handle the token?",
+    options: [
+      "In each researcher's ~/.claude.json with the token hardcoded.",
+      "In the project's .mcp.json with \"env\": {\"GITHUB_TOKEN\": \"${GITHUB_TOKEN}\"} — each researcher sets the environment variable locally.",
+      "In the project's .mcp.json with the token committed directly in the configuration file.",
+      "In a separate tokens.json file that is .gitignore-ed and referenced by .mcp.json."
+    ],
+    answer: 1,
+    explanation: "Use project-scoped .mcp.json for team sharing with environment-variable expansion for the secret; each researcher sets the env var locally. User scope isn't shared, committing tokens is a security risk, and a separate tokens file isn't the standard pattern."
+  },
+  {
+    domain: "D1",
+    question: "The coordinator spawns a synthesis subagent with the prompt: \"Synthesize the research findings.\" The subagent produces a vague, generic synthesis that doesn't reference the specific findings from the search and analysis phases. What's wrong?",
+    options: [
+      "The synthesis subagent needs a more detailed system prompt with specific synthesis instructions.",
+      "The subagent has isolated context — it did not receive the search and analysis findings. The coordinator must explicitly pass the findings directly in the Task prompt.",
+      "The synthesis subagent needs access to the Read tool to load the findings from a shared file.",
+      "The coordinator should re-run the search and analysis subagents within the synthesis context."
+    ],
+    answer: 1,
+    explanation: "Context isolation: the coordinator must pass the findings explicitly in the Task prompt. A better system prompt can't help if the data isn't there; file reads and re-running add unnecessary complexity."
+  },
+  {
+    domain: "D1",
+    question: "You want to explore two different synthesis approaches (narrative-style vs data-driven) from the same set of search and analysis results. What feature enables this?",
+    options: [
+      "Run the synthesis subagent twice with different system prompts.",
+      "Use fork_session to create two independent branches from the shared analysis baseline, each exploring a different approach.",
+      "Create two separate synthesis subagents with different AgentDefinition configurations.",
+      "Use --resume to go back to the pre-synthesis point and try a different approach."
+    ],
+    answer: 1,
+    explanation: "fork_session branches from a shared baseline, giving each fork a full copy of the context at the fork point. Running twice can work but loses full context; separate AgentDefinitions don't share history; --resume continues linearly, it doesn't branch."
+  },
+  {
+    domain: "D3",
+    question: "A senior developer has configured team coding standards in ~/.claude/CLAUDE.md. A new hire clones the repository but doesn't get these standards applied. What's the issue?",
+    options: [
+      "The new hire needs to install the Claude Code extension first.",
+      "User-level ~/.claude/CLAUDE.md is personal and not shared via version control. Team standards should be in the project-level .claude/CLAUDE.md.",
+      "The new hire needs to run /memory to manually load the standards.",
+      "The new hire's Claude Code version is outdated and doesn't support the CLAUDE.md hierarchy."
+    ],
+    answer: 1,
+    explanation: "User-level ~/.claude/CLAUDE.md is personal and not version-controlled. Team standards belong in the project-level .claude/CLAUDE.md so everyone who clones gets them."
+  },
+  {
+    domain: "D3",
+    question: "Your monorepo has three packages: a React frontend, a Python API, and a Terraform infrastructure module. Each has different coding conventions and each package has its own maintainer with domain expertise. What's the best way to organize CLAUDE.md?",
+    options: [
+      "Put all conventions in the root CLAUDE.md, organized by headers for each package.",
+      "Create a root CLAUDE.md with shared standards and use @import in each package's CLAUDE.md to selectively include relevant standards files based on the maintainer's domain knowledge.",
+      "Create separate CLAUDE.md files in each package subdirectory with the full set of conventions duplicated.",
+      "Use .claude/rules/ with one monolithic rules file containing all conventions."
+    ],
+    answer: 1,
+    explanation: "Root CLAUDE.md for shared standards plus package-level CLAUDE.md files referencing shared standards. One monolithic file forces irrelevant conventions on every context; duplication creates maintenance burden; a single rules file loses package-specific context."
+  },
+  {
+    domain: "D3",
+    question: "Test files in your project are co-located with source code (Button.test.tsx alongside Button.tsx, api.test.py alongside api.py) spread across 40+ directories. All test files should follow the same testing conventions. What's the most maintainable configuration?",
+    options: [
+      "Create a CLAUDE.md file in every directory that contains test files.",
+      "Create a .claude/rules/testing.md file with YAML frontmatter: paths: [\"**/*.test.tsx\", \"**/*.test.ts\", \"**/*.test.py\"].",
+      "Put testing conventions in the root CLAUDE.md under a \"Testing\" header.",
+      "Create a testing skill in .claude/skills/testing/SKILL.md."
+    ],
+    answer: 1,
+    explanation: "Path-scoped rules with glob patterns match scattered test files by type regardless of directory. Per-directory files are impractical at 40+, root CLAUDE.md loads always, and skills require manual invocation."
+  },
+  {
+    domain: "D3",
+    question: "Your team's /analyze skill produces verbose codebase exploration output (300+ lines of file listings, import traces, and dependency graphs) that fills the context window. After running the skill, subsequent Claude responses are degraded. What configuration change fixes this?",
+    options: [
+      "Add allowed-tools: [Read, Grep, Glob] to the SKILL.md frontmatter to limit the skill's tool access.",
+      "Add context: fork to the SKILL.md frontmatter so the skill runs in an isolated sub-agent context, returning only a summary to the main session.",
+      "Split the skill into smaller sub-skills that each produce less output.",
+      "Add max-output: 50 to the SKILL.md frontmatter to limit output lines."
+    ],
+    answer: 1,
+    explanation: "context: fork runs the skill in an isolated sub-agent, returning only a summary. allowed-tools limits capability, not output size; splitting doesn't stop pollution; max-output isn't a real option."
+  },
+  {
+    domain: "D3",
+    question: "You need a custom /deploy command that is available to all team members who clone the repo. Where should you create the command file?",
+    options: [
+      ".claude/commands/deploy.md in the project repository.",
+      "~/.claude/commands/deploy.md on each developer's machine.",
+      ".claude/skills/deploy/SKILL.md in the project repository.",
+      "Add a \"deploy\" section to the root CLAUDE.md."
+    ],
+    answer: 0,
+    explanation: "Project-scoped .claude/commands/ is version-controlled and shared with everyone who clones. User-scoped commands are personal, skills serve a different purpose, and CLAUDE.md isn't for command definitions."
+  },
+  {
+    domain: "D3",
+    question: "Your team lead wants Claude to ask developers for the target environment name whenever the /deploy skill is invoked without arguments. Which SKILL.md frontmatter option enables this?",
+    options: [
+      "required-args: [\"environment\"]",
+      "argument-hint: \"Specify the target environment (staging, production)\"",
+      "prompt: \"Which environment should I deploy to?\"",
+      "interactive: true"
+    ],
+    answer: 1,
+    explanation: "argument-hint describes expected arguments and prompts the user when they're missing. The other fields aren't valid SKILL.md frontmatter."
+  },
+  {
+    domain: "D3",
+    question: "You need to restructure a monolithic application into microservices. The change will affect 45+ files and requires decisions about service boundaries, API contracts, and database partitioning. Which approach is correct?",
+    options: [
+      "Use direct execution to start making changes and let the architecture emerge from the implementation.",
+      "Enter plan mode to explore the codebase, understand dependencies, and design the approach before making changes.",
+      "Use direct execution with a detailed upfront specification of exactly how each service should be structured.",
+      "Start with direct execution and only switch to plan mode if unexpected complexity arises."
+    ],
+    answer: 1,
+    explanation: "Plan mode suits complex, multi-file architectural work. Direct execution risks costly rework, and starting direct ignores the stated complexity."
+  },
+  {
+    domain: "D3",
+    question: "During a complex investigation of a legacy codebase, the Explore subagent reads 200+ files and generates verbose output about class hierarchies, database schemas, and API endpoints. How should you handle this information?",
+    options: [
+      "Keep all Explore output in the main conversation for completeness.",
+      "The Explore subagent isolates verbose discovery output and returns a summary to the main agent, preserving the main session's context window.",
+      "Manually copy the relevant findings and start a new session.",
+      "Use /compact immediately after the Explore subagent finishes."
+    ],
+    answer: 1,
+    explanation: "The Explore subagent isolates verbose discovery and returns a summary, preserving the main context window. Keeping everything exhausts context; manual copying and /compact are reactive workarounds."
+  },
+  {
+    domain: "D3",
+    question: "Your CI pipeline runs:\n\nclaude \"Review this PR for security vulnerabilities\"\n\nThe job hangs indefinitely in the pipeline. What's wrong?",
+    options: [
+      "The command needs CLAUDE_HEADLESS=true set as an environment variable.",
+      "The command is missing the -p flag. It should be: claude -p \"Review this PR for security vulnerabilities\".",
+      "stdin needs to be redirected: claude \"...\" < /dev/null.",
+      "The command needs the --batch flag for CI environments."
+    ],
+    answer: 1,
+    explanation: "-p (--print) is the documented non-interactive mode for scripts and CI. CLAUDE_HEADLESS, stdin redirection, and --batch are not valid Claude Code features."
+  },
+  {
+    domain: "D3",
+    question: "Your CI pipeline generates PR review comments using Claude Code. After a developer pushes fixes based on the first review, the second review run duplicates all previous findings plus new ones, flooding the PR with redundant comments. What's the fix?",
+    options: [
+      "Clear the review history between runs so each review starts fresh.",
+      "Include the prior review findings in context and instruct Claude to report only new or still-unaddressed issues.",
+      "Add --incremental flag to only analyze changed files.",
+      "Use a separate Claude session for each review run with explicit instructions to only check the new commits."
+    ],
+    answer: 1,
+    explanation: "Include prior findings in context and ask only for new or still-unaddressed issues. Clearing history loses context, --incremental doesn't exist, and separate sessions lack prior review context."
+  },
+  {
+    domain: "D3",
+    question: "You want Claude Code to produce machine-parseable structured output for your CI pipeline so review findings can be automatically posted as inline PR comments. What CLI flags should you use?",
+    options: [
+      "claude -p \"...\" --format json",
+      "claude -p \"...\" --output-format json --json-schema '{\"type\":\"object\",...}'",
+      "claude -p \"...\" --json",
+      "claude -p \"...\" --structured-output"
+    ],
+    answer: 1,
+    explanation: "--output-format json with --json-schema are the correct flags for machine-parseable structured output. The other flag combinations don't exist."
+  },
+  {
+    domain: "D3",
+    question: "The same Claude Code session that generated a feature's code is asked to review its own changes. The review finds no issues despite obvious problems that an independent reviewer would catch. Why?",
+    options: [
+      "The model's temperature is too low for review tasks, making it overly agreeable.",
+      "The model retains reasoning context from generation, making it biased toward confirming its own decisions. Use an independent review instance without prior reasoning context.",
+      "The system prompt doesn't explicitly instruct the model to be critical of its own code.",
+      "Code generation and code review require different model configurations (temperature, max_tokens)."
+    ],
+    answer: 1,
+    explanation: "Self-review bias: the model keeps its generation reasoning context and favors confirming its own decisions. Use an independent review instance without that context. Temperature and config tweaks don't remove the bias."
+  },
+  {
+    domain: "D4",
+    question: "Your extraction prompt instructs: \"Extract the payment terms from each invoice.\" For invoices that don't contain payment terms, Claude fabricates plausible values like \"Net 30\" to fill the required field. What schema change fixes this?",
+    options: [
+      "Add a validation rule that checks extracted payment terms against a known list.",
+      "Change the payment_terms field from required with type \"string\" to optional with type [\"string\", \"null\"], allowing the model to return null when the information is absent.",
+      "Add \"Do not fabricate information\" to the extraction prompt.",
+      "Add a default value of \"N/A\" to the payment_terms field."
+    ],
+    answer: 1,
+    explanation: "Make payment_terms optional and nullable so the model can return null instead of fabricating. Validation catches but doesn't prevent; prompt demands are probabilistic; defaults mask missing data."
+  },
+  {
+    domain: "D4",
+    question: "You need Claude to classify each invoice into a category. Most invoices fall into \"Office Supplies,\" \"Software,\" \"Professional Services,\" or \"Travel.\" Occasionally, unusual categories appear (e.g., \"Laboratory Equipment\"). How should you design the schema field?",
+    options: [
+      "\"category\": {\"type\": \"string\"} — free-form text.",
+      "\"category\": {\"type\": \"string\", \"enum\": [\"Office Supplies\", \"Software\", \"Professional Services\", \"Travel\"]} — strict enum.",
+      "\"category\": {\"type\": \"string\", \"enum\": [\"Office Supplies\", \"Software\", \"Professional Services\", \"Travel\", \"other\"]} with a sibling \"category_detail\": {\"type\": [\"string\", \"null\"]} — enum with \"other\" + detail.",
+      "\"categories\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}} — allow multiple categories."
+    ],
+    answer: 2,
+    explanation: "An enum with \"other\" plus a detail field balances structure with extensibility. Free-form loses structure, a strict enum fails on unusual categories, and arrays change the semantics."
+  },
+  {
+    domain: "D4",
+    question: "Your extraction tool uses tool_choice: \"auto\". In 20% of cases, Claude returns a conversational text response (\"This invoice appears to be from...\") instead of calling the extraction tool. How do you fix this?",
+    options: [
+      "Add stronger instructions to the system prompt: \"Always use the extraction tool.\"",
+      "Change to tool_choice: \"any\" to guarantee the model calls a tool (it still chooses which).",
+      "Add more few-shot examples showing the model calling the extraction tool.",
+      "Change tool_choice to forced selection: {\"type\": \"tool\", \"name\": \"extract_invoice\"}."
+    ],
+    answer: 3,
+    explanation: "Forced tool selection guarantees the extraction tool is called. \"any\" only guarantees some tool is called; prompt instructions and few-shot examples are probabilistic."
+  },
+  {
+    domain: "D4",
+    question: "Your JSON schema enforces correct syntax via tool_use, but extracted invoices sometimes have line items that don't sum to the stated total ($1,250 stated, but line items sum to $1,275). What type of error is this, and can tool_use prevent it?",
+    options: [
+      "This is a schema syntax error. Using strict JSON schemas with tool_use will prevent it.",
+      "This is a semantic validation error. tool_use eliminates syntax errors but NOT semantic errors. Implement a separate validation step that checks arithmetic consistency.",
+      "This is a data quality error in the source document. No extraction system can fix source data issues.",
+      "Add arithmetic validation rules directly into the JSON schema definition."
+    ],
+    answer: 1,
+    explanation: "This is a semantic error. tool_use eliminates syntax errors but not arithmetic inconsistencies, so add a separate validation step. JSON Schema can't express arithmetic relationships."
+  },
+  {
+    domain: "D4",
+    question: "Pydantic validation catches an error: the extracted invoice_date is \"March 5\" (no year). You retry by sending Claude all of the following: the original document, the failed extraction, and the specific error message (\"invoice_date must be ISO 8601 format with year\"). Claude corrects it to \"2025-03-05\". In which of these situations would this retry approach be ineffective?",
+    options: [
+      "The extracted date is in the wrong format (DD/MM/YYYY instead of ISO 8601).",
+      "The invoice total is missing a decimal point ($1250 instead of $12.50).",
+      "The payment terms are listed in a separate attachment document that was not provided to Claude.",
+      "A line item description is truncated due to a long product name."
+    ],
+    answer: 2,
+    explanation: "Retries can't fix information that's absent from the provided source. If payment terms live in an unshared attachment, no retry will find them. Format, decimal, and truncation errors can be corrected."
+  },
+  {
+    domain: "D4",
+    question: "Your code review prompts produce detailed instructions: \"Review for bugs, security issues, code quality, performance, accessibility, documentation completeness, test coverage, naming conventions, and style consistency.\" The output is inconsistent — detailed for some categories, superficial for others. What's the fix?",
+    options: [
+      "Add \"be thorough in every category\" to the prompt.",
+      "Define explicit criteria specifying which issues to report (bugs, security) versus skip (minor style), with concrete code examples for each severity level.",
+      "Increase the model's max_tokens to allow more complete output.",
+      "Run the review multiple times and combine the results."
+    ],
+    answer: 1,
+    explanation: "Explicit criteria stating which issues to report versus skip, with concrete examples per severity, produce consistency. Vague \"be thorough\" instructions don't help; more tokens and repeated runs don't fix the root cause."
+  },
+  {
+    domain: "D4",
+    question: "Your extraction system handles invoices well but fails on handwritten receipts — dates are missed, amounts are extracted incorrectly, and merchant names are garbled. Adding 5 handwritten receipt examples to the extraction prompt significantly improves accuracy for similar receipts. What prompting technique is this?",
+    options: [
+      "Chain-of-thought prompting",
+      "Few-shot prompting — targeted examples for a problematic document type that demonstrate correct extraction from varied formats",
+      "Zero-shot prompting with enhanced instructions",
+      "Self-consistency prompting"
+    ],
+    answer: 1,
+    explanation: "Few-shot prompting with targeted examples of problematic document types demonstrates correct extraction and generalizes to similar novel layouts."
+  },
+  {
+    domain: "D4",
+    question: "Your manager wants to batch-process 10,000 contracts using the Message Batches API. What's the correct approach before submitting the full batch?",
+    options: [
+      "Submit all 10,000 immediately to take advantage of the 50% cost savings.",
+      "Test the extraction prompt on a sample of 50 documents first, analyze error patterns, refine the prompt, then submit the full batch.",
+      "Split into 100 batches of 100 documents each, submitting them sequentially.",
+      "Run the first 100 synchronously, then switch to batch for the remaining 9,900."
+    ],
+    answer: 1,
+    explanation: "Test on a sample first, analyze error patterns, refine the prompt, then submit the full batch. Submitting everything immediately risks costly failures."
+  },
+  {
+    domain: "D4",
+    question: "A batch processing job for 500 legal documents completes. 480 succeed, but 20 fail — all with context_limit_exceeded errors. Each failed document is 150+ pages. What's the recovery strategy?",
+    options: [
+      "Resubmit the 20 failed documents with a higher max_tokens parameter.",
+      "Identify the 20 failures by custom_id, chunk each oversized document into smaller sections, and resubmit only the failed documents.",
+      "Resubmit the entire batch of 500 documents with a more concise extraction prompt.",
+      "Switch the 20 failed documents to synchronous processing, which has a larger context window."
+    ],
+    answer: 1,
+    explanation: "Identify failures by custom_id, chunk the oversized documents, and resubmit only those. max_tokens isn't the issue, resubmitting all 500 is wasteful, and synchronous processing doesn't have a larger context window."
+  },
+  {
+    domain: "D4",
+    question: "Your team's overnight compliance report is run using the synchronous Claude API. Each month, it processes 5,000 documents at significant cost. No one reads the results until the next morning. How could you optimize this?",
+    options: [
+      "Keep using synchronous API — consistency is more important than cost savings.",
+      "Switch to the Message Batches API for 50% cost savings. The 24-hour processing window is acceptable since no one reads results until morning.",
+      "Process documents in parallel streams using multiple synchronous API calls.",
+      "Reduce the number of documents processed by sampling."
+    ],
+    answer: 1,
+    explanation: "Non-blocking overnight work with no latency requirement is ideal for the Batch API's 50% savings; results are ready by morning. Synchronous and parallel streams cost the same; sampling reduces accuracy."
+  },
+  {
+    domain: "D4",
+    question: "Extraction of required fields from invoices sometimes returns empty strings for vendor_name — but only for invoices with non-standard layouts (header at the bottom, vendor info in a sidebar). Adding few-shot examples of these non-standard layouts fixes the problem. Why?",
+    options: [
+      "The few-shot examples increase the model's confidence in non-standard layouts.",
+      "Few-shot examples demonstrate correct handling of varied document structures, enabling the model to generalize extraction patterns to novel layouts rather than only matching the standard format.",
+      "More examples always improve extraction accuracy regardless of the type of error.",
+      "The examples provide the model with the specific vendor names to extract."
+    ],
+    answer: 1,
+    explanation: "Few-shot examples of varied structures let the model generalize extraction patterns to novel layouts rather than only matching the standard format."
+  },
+  {
+    domain: "D4",
+    question: "Your self-correction pipeline extracts stated_total and independently calculates calculated_total from line items. When they differ, it flags conflict_detected: true. Which additional schema design further improves reliability?",
+    options: [
+      "Add confidence_score as a float field for the overall extraction.",
+      "Add \"unclear\" as an enum option for ambiguous fields and require ambiguity_reason when used.",
+      "Add verification_needed: true/false as a top-level field.",
+      "Add extraction_method: \"auto\" to track how each field was extracted."
+    ],
+    answer: 1,
+    explanation: "An \"unclear\" enum plus a required ambiguity_reason lets genuinely ambiguous cases be flagged without guessing. Confidence scores are poorly calibrated, booleans lack granularity, and method tracking doesn't improve accuracy."
+  }
+];
+
+const STORE_KEY = "ccaf.exam-history.v1";
+
+function makeQid(text) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return "q" + (h >>> 0).toString(36);
+}
+
+QUESTIONS.forEach((q, i) => {
+  q.id = makeQid(q.question);
+  q.num = i + 1;
+});
+
+function loadHistory() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (!data || typeof data !== "object") return { sessions: [], answers: [] };
+    return {
+      sessions: Array.isArray(data.sessions) ? data.sessions : [],
+      answers: Array.isArray(data.answers) ? data.answers : []
+    };
+  } catch {
+    return { sessions: [], answers: [] };
+  }
+}
+
+function saveHistory(history) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(history)); } catch {}
+}
+
+function recordSession(items, mode, correct, total, scaled, pct, durationSec) {
+  const history = loadHistory();
+  const ts = Date.now();
+  history.sessions.push({ ts, mode, correct, total, scaled, pct, durationSec });
+  items.forEach((it) => {
+    if (it.chosen === null) return;
+    history.answers.push({ qid: it.q.id, domain: it.q.domain, correct: it.isRight, ts });
+  });
+  if (history.answers.length > 5000) history.answers = history.answers.slice(-5000);
+  saveHistory(history);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+const state = {
+  mode: "practice",
+  order: [],
+  current: 0,
+  answers: [],
+  revealed: [],
+  startedAt: 0,
+  timeLeft: EXAM_SECONDS,
+  timerId: null,
+  recorded: false
+};
+
+const $ = (id) => document.getElementById(id);
+
+function fisher(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+function formatTime(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function showScreen(name) {
+  ["home", "quiz", "results", "insights"].forEach((id) => {
+    $(id).hidden = id !== name;
+  });
+  window.scrollTo({ top: 0 });
+}
+
+function startQuiz(mode) {
+  state.mode = mode;
+  state.order = fisher(QUESTIONS.map((_, i) => i));
+  if (!$("shuffle").checked) state.order.sort((a, b) => a - b);
+  state.current = 0;
+  state.answers = QUESTIONS.map(() => null);
+  state.revealed = QUESTIONS.map(() => false);
+  state.startedAt = Date.now();
+  state.recorded = false;
+  clearTimer();
+  if (mode === "exam") startTimer();
+  showScreen("quiz");
+  renderQuestion();
+}
+
+function clearTimer() {
+  if (state.timerId) {
+    clearInterval(state.timerId);
+    state.timerId = null;
+  }
+}
+
+function startTimer() {
+  state.timeLeft = EXAM_SECONDS;
+  state.timerId = setInterval(() => {
+    state.timeLeft -= 1;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0) {
+      clearTimer();
+      showResults();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = $("timer");
+  el.textContent = `Time ${formatTime(state.timeLeft)}`;
+  el.classList.toggle("low", state.timeLeft <= 300);
+}
+
+function renderQuestion() {
+  const pos = state.current;
+  const q = QUESTIONS[state.order[pos]];
+  const total = state.order.length;
+  const answered = state.answers[pos];
+  const revealed = state.mode === "practice" && state.revealed[pos];
+
+  $("mode-chip").textContent = state.mode === "exam" ? "Timed exam" : "Practice";
+  $("mode-chip").className = "chip " + state.mode;
+  $("progress-chip").textContent = `Question ${pos + 1} of ${total}`;
+  $("domain-chip").textContent = `${q.domain} · ${DOMAINS[q.domain].short}`;
+  $("bar").style.width = ((pos + 1) / total) * 100 + "%";
+  $("q-text").textContent = q.question;
+
+  const timer = $("timer");
+  timer.hidden = state.mode !== "exam";
+  if (state.mode === "exam") updateTimerDisplay();
+
+  const opts = $("options");
+  opts.innerHTML = "";
+  q.options.forEach((text, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "option";
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "ABCDEFGHIJ"[i];
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = text;
+    b.append(badge, label);
+
+    if (revealed) {
+      b.classList.add("locked");
+      if (i === q.answer) b.classList.add("correct");
+      else if (i === answered) b.classList.add("wrong");
+      else b.classList.add("dim");
+    } else if (i === answered) {
+      b.classList.add("selected");
+    }
+    if (!revealed) {
+      b.addEventListener("click", () => selectOption(i));
+    }
+    opts.appendChild(b);
+  });
+
+  const fb = $("feedback");
+  if (revealed) {
+    const correct = answered === q.answer;
+    fb.hidden = false;
+    fb.className = "feedback " + (correct ? "ok" : "bad");
+    fb.innerHTML = `<strong>${correct ? "Correct" : "Not quite"}</strong>`;
+    fb.append(document.createTextNode(q.explanation));
+  } else {
+    fb.hidden = true;
+    fb.textContent = "";
+  }
+
+  const prev = $("prev");
+  const next = $("next");
+  const last = pos === total - 1;
+
+  prev.hidden = state.mode !== "exam";
+  prev.disabled = pos === 0;
+  next.textContent = last
+    ? state.mode === "exam" ? "Submit exam" : "See results"
+    : "Next";
+  next.disabled = state.mode === "practice" && !revealed;
+}
+
+function selectOption(i) {
+  const pos = state.current;
+  if (state.mode === "practice" && state.revealed[pos]) return;
+  state.answers[pos] = i;
+  if (state.mode === "practice") state.revealed[pos] = true;
+  renderQuestion();
+}
+
+function goNext() {
+  const pos = state.current;
+  const last = pos === state.order.length - 1;
+  if (state.mode === "practice") {
+    if (!state.revealed[pos]) return;
+    if (last) return showResults();
+    state.current += 1;
+    renderQuestion();
+    return;
+  }
+  if (last) {
+    const unanswered = state.answers.filter((a) => a === null).length;
+    if (unanswered > 0) {
+      const ok = confirm(
+        `You have ${unanswered} unanswered question${unanswered > 1 ? "s" : ""}. Submit anyway?`
+      );
+      if (!ok) return;
+    }
+    return showResults();
+  }
+  state.current += 1;
+  renderQuestion();
+}
+
+function goPrev() {
+  if (state.current === 0) return;
+  state.current -= 1;
+  renderQuestion();
+}
+
+function quit() {
+  const ok = confirm("Leave this session? Your progress will be lost.");
+  if (!ok) return;
+  clearTimer();
+  showScreen("home");
+}
+
+function showResults() {
+  clearTimer();
+  const isExam = state.mode === "exam";
+  const total = state.order.length;
+  let correct = 0;
+
+  const items = state.order.map((qi, pos) => {
+    const chosen = state.answers[pos];
+    const q = QUESTIONS[qi];
+    const isRight = chosen === q.answer;
+    if (isRight) correct += 1;
+    return { pos, q, chosen, isRight };
+  });
+
+  const pct = Math.round((correct / total) * 100);
+  const scaled = Math.round((correct / total) * MAX_SCORE);
+  const passed = scaled >= PASS_SCORE;
+  const needed = Math.ceil((PASS_SCORE / MAX_SCORE) * total);
+  const timeUsed = isExam
+    ? EXAM_SECONDS - Math.max(0, state.timeLeft)
+    : Math.round((Date.now() - state.startedAt) / 1000);
+  const scoreDisplay = isExam
+    ? `${scaled}<span class="score-max">/1000</span>`
+    : `${pct}%`;
+
+  if (!state.recorded) {
+    recordSession(items, state.mode, correct, total, scaled, pct, timeUsed);
+    state.recorded = true;
+  }
+
+  const domainRows = Object.entries(DOMAINS).map(([code, meta]) => {
+    const rows = items.filter((it) => it.q.domain === code);
+    if (!rows.length) return "";
+    const right = rows.filter((it) => it.isRight).length;
+    const p = Math.round((right / rows.length) * 100);
+    const barClass = p >= PASS_SCORE / MAX_SCORE * 100 ? "ok" : "bad";
+    return `
+      <div class="domain-row">
+        <div class="domain-top">
+          <span class="domain-name">${code} · ${meta.name}</span>
+          <span class="domain-score">${right}/${rows.length} &middot; ${p}%</span>
+        </div>
+        <div class="domain-bar ${barClass}"><span style="width:${p}%"></span></div>
+      </div>`;
+  }).join("");
+
+  const review = items.map(({ pos, q, chosen, isRight }) => {
+    const skipped = chosen === null;
+    const rows = q.options.map((text, oi) => {
+      const isCorrect = oi === q.answer;
+      const isChosen = oi === chosen;
+      let cls = "review-option";
+      let tag = "";
+      if (isCorrect) {
+        cls += " correct";
+        tag = `<span class="tag tag-ok">${isChosen ? "Your answer" : "Correct answer"}</span>`;
+      } else if (isChosen) {
+        cls += " wrong";
+        tag = `<span class="tag tag-bad">Your answer</span>`;
+      }
+      return `<li class="${cls}"><span>${"ABCDEFGHIJ"[oi]}. ${text}</span>${tag}</li>`;
+    }).join("");
+
+    const headTag = skipped
+      ? `<span class="tag tag-bad">Skipped</span>`
+      : `<span class="tag ${isRight ? "tag-ok" : "tag-bad"}">${isRight ? "Correct" : "Incorrect"}</span>`;
+
+    return `
+      <div class="review-item">
+        <div class="review-head">
+          <span class="num">Q${pos + 1}</span>
+          <span class="tag tag-dom">${q.domain}</span>
+          <span class="review-q">${q.question}${headTag}</span>
+        </div>
+        <ul class="review-opts">${rows}</ul>
+        <p class="review-exp">${q.explanation}</p>
+      </div>`;
+  }).join("");
+
+  $("results").innerHTML = `
+    <div class="card score-hero">
+      <div class="score-kicker">${isExam ? "Mock exam complete" : "Practice complete"}</div>
+      <div class="score-pct">${scoreDisplay}</div>
+      <div class="score-sub">${correct} of ${total} correct &middot; ${pct}% &middot; ${formatTime(timeUsed)}</div>
+      ${isExam ? `<div class="verdict ${passed ? "pass" : "fail"}">${passed ? "Pass" : "Below pass mark"}</div>` : ""}
+      ${isExam ? `<div class="pass-note">Pass mark: ${PASS_SCORE}/${MAX_SCORE} — about ${needed} of ${total} correct.</div>` : ""}
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="again">Try again</button>
+      <button class="btn ghost" id="insights-btn">All-time insights</button>
+      <button class="btn ghost" id="home-btn">Change mode</button>
+    </div>
+    <h2 class="review-title">Domain breakdown</h2>
+    <div class="domain-list">${domainRows}</div>
+    <h2 class="review-title">Review</h2>
+    <div class="review">${review}</div>
+  `;
+
+  $("again").addEventListener("click", () => startQuiz(state.mode));
+  $("insights-btn").addEventListener("click", renderInsights);
+  $("home-btn").addEventListener("click", () => showScreen("home"));
+  updateHomeCount();
+  showScreen("results");
+}
+
+function updateHomeCount() {
+  const count = loadHistory().sessions.length;
+  $("open-insights").textContent = count
+    ? `History & insights · ${count} session${count === 1 ? "" : "s"}`
+    : "History & insights";
+}
+
+function renderInsights() {
+  const history = loadHistory();
+  const sessions = history.sessions.slice().sort((a, b) => b.ts - a.ts);
+  const qById = new Map(QUESTIONS.map((q) => [q.id, q]));
+  const domainAcc = {};
+  const perQ = new Map();
+  let answeredTotal = 0;
+  let answeredRight = 0;
+
+  history.answers.forEach((a) => {
+    const q = qById.get(a.qid);
+    if (!q) return;
+    answeredTotal += 1;
+    if (a.correct) answeredRight += 1;
+    if (!domainAcc[a.domain]) domainAcc[a.domain] = { tries: 0, rights: 0 };
+    domainAcc[a.domain].tries += 1;
+    if (a.correct) domainAcc[a.domain].rights += 1;
+    const entry = perQ.get(a.qid) || { q, tries: 0, rights: 0 };
+    entry.tries += 1;
+    if (a.correct) entry.rights += 1;
+    perQ.set(a.qid, entry);
+  });
+
+  const examSessions = sessions.filter((s) => s.mode === "exam");
+  const bestExam = examSessions.length ? Math.max(...examSessions.map((s) => s.scaled)) : null;
+  const passCount = examSessions.filter((s) => s.scaled >= PASS_SCORE).length;
+  const avgPct = answeredTotal ? Math.round((answeredRight / answeredTotal) * 100) : null;
+  const passRate = examSessions.length ? Math.round((passCount / examSessions.length) * 100) : null;
+
+  const statCards = [
+    { value: sessions.length, label: "Sessions completed" },
+    { value: bestExam === null ? "—" : bestExam, label: "Best exam score" },
+    { value: avgPct === null ? "—" : avgPct + "%", label: "All-time accuracy" },
+    { value: passRate === null ? "—" : passRate + "%", label: "Exam pass rate" }
+  ].map((s) => `<div class="stat"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join("");
+
+  const domainRows = Object.entries(DOMAINS).map(([code, meta]) => {
+    const acc = domainAcc[code] || { tries: 0, rights: 0 };
+    const p = acc.tries ? Math.round((acc.rights / acc.tries) * 100) : 0;
+    const barClass = p >= (PASS_SCORE / MAX_SCORE) * 100 ? "ok" : "bad";
+    const scoreText = acc.tries ? `${acc.rights}/${acc.tries} · ${p}%` : "No attempts yet";
+    return `
+      <div class="domain-row">
+        <div class="domain-top">
+          <span class="domain-name">${code} · ${meta.name}</span>
+          <span class="domain-score">${scoreText}</span>
+        </div>
+        <div class="domain-bar ${acc.tries ? barClass : ""}"><span style="width:${p}%"></span></div>
+      </div>`;
+  }).join("");
+
+  const ranked = Array.from(perQ.values()).sort((a, b) => {
+    const accA = a.rights / a.tries;
+    const accB = b.rights / b.tries;
+    return accA - accB || b.tries - a.tries;
+  });
+
+  const qRow = (entry) => {
+    const p = Math.round((entry.rights / entry.tries) * 100);
+    const cls = p >= (PASS_SCORE / MAX_SCORE) * 100 ? "ok" : "bad";
+    const snippet = entry.q.question.replace(/\s+/g, " ").slice(0, 90);
+    return `
+      <div class="qrow">
+        <span class="num">Q${entry.q.num}</span>
+        <span class="tag tag-dom">${entry.q.domain}</span>
+        <span class="qrow-text" title="${escapeHtml(entry.q.question).slice(0, 400)}">${escapeHtml(snippet)}</span>
+        <span class="qrow-score ${cls}">${entry.rights}/${entry.tries} · ${p}%</span>
+      </div>`;
+  };
+
+  const weakRows = ranked.slice(0, 5).map(qRow).join("");
+  const strongRows = ranked.slice(-5).reverse().map(qRow).join("");
+
+  const sessionRows = sessions.slice(0, 8).map((s) => {
+    const exam = s.mode === "exam";
+    const score = exam ? `${s.correct}/${s.total} · ${s.scaled}/1000` : `${s.correct}/${s.total} · ${s.pct}%`;
+    const verdict = exam
+      ? ` · <span class="${s.scaled >= PASS_SCORE ? "session-pass" : "session-fail"}">${s.scaled >= PASS_SCORE ? "Pass" : "Fail"}</span>`
+      : "";
+    const when = new Date(s.ts).toLocaleString(undefined, {
+      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+    return `
+      <div class="session-row">
+        <span class="session-mode ${exam ? "exam" : ""}">${exam ? "Exam" : "Practice"}</span>
+        <span class="session-date">${when}</span>
+        <span class="session-score">${score}${verdict}</span>
+      </div>`;
+  }).join("");
+
+  $("insights").innerHTML = `
+    <div class="insights-head">
+      <button class="btn ghost" id="insights-back">&larr; Back</button>
+      <h1>History &amp; insights</h1>
+    </div>
+    ${sessions.length === 0 ? `
+      <div class="empty">No sessions yet. Finish a practice round or mock exam and your results will show up here.</div>
+    ` : `
+      <div class="stats-grid">${statCards}</div>
+      <h2 class="review-title" style="margin-top:0">Domain mastery</h2>
+      <div class="domain-list">${domainRows}</div>
+      <div class="two-col" style="margin-top:26px">
+        <div class="qlist">
+          <h3>Needs practice</h3>
+          ${weakRows || `<p class="insights-note">No answered questions yet.</p>`}
+        </div>
+        <div class="qlist">
+          <h3>Strongest</h3>
+          ${strongRows || `<p class="insights-note">No answered questions yet.</p>`}
+        </div>
+      </div>
+      <h2 class="review-title">Recent sessions</h2>
+      <div class="sessions">${sessionRows}</div>
+    `}
+    <div class="insights-foot">
+      <span class="insights-note">Saved locally in this browser. Clearing site data erases history.</span>
+      <button class="btn ghost" id="clear-history" ${sessions.length ? "" : "disabled"}>Clear history</button>
+    </div>
+  `;
+
+  $("insights-back").addEventListener("click", () => showScreen("home"));
+  $("clear-history").addEventListener("click", () => {
+    if (!confirm("Erase all saved exam history? This cannot be undone.")) return;
+    try { localStorage.removeItem(STORE_KEY); } catch {}
+    updateHomeCount();
+    renderInsights();
+  });
+  showScreen("insights");
+}
+
+$("start-practice").addEventListener("click", () => startQuiz("practice"));
+$("start-exam").addEventListener("click", () => startQuiz("exam"));
+$("next").addEventListener("click", goNext);
+$("prev").addEventListener("click", goPrev);
+$("quit").addEventListener("click", quit);
+$("open-insights").addEventListener("click", renderInsights);
+$("q-count").textContent = `${QUESTIONS.length} questions loaded`;
+updateHomeCount();
+
+document.addEventListener("keydown", (e) => {
+  if ($("quiz").hidden) return;
+  if (/^[1-9]$/.test(e.key)) {
+    const idx = Number(e.key) - 1;
+    const q = QUESTIONS[state.order[state.current]];
+    if (idx < q.options.length) selectOption(idx);
+  } else if (e.key === "Enter" || e.key === "ArrowRight") {
+    const next = $("next");
+    if (!next.disabled && !next.hidden) next.click();
+  } else if (e.key === "ArrowLeft" && state.mode === "exam" && !$("prev").hidden && !$("prev").disabled) {
+    $("prev").click();
+  }
+});
+</script>
+</body>
+</html>
