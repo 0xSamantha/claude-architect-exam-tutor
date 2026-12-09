@@ -261,6 +261,30 @@
   }
   .insights-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
   .insights-note { font-size: 0.76rem; color: var(--muted); }
+  .insights-note a { color: var(--accent-dark); font-weight: 600; }
+
+  .cloud-panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; margin-top: 26px;
+  }
+  .cloud-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .cloud-head h3 {
+    margin: 0; font-size: 0.82rem; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .cloud-status { font-size: 0.76rem; color: var(--muted); }
+  .cloud-status.ok { color: var(--ok); }
+  .cloud-status.err { color: var(--bad); }
+  .cloud-status.busy { color: var(--accent-dark); }
+  .cloud-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .cloud-form input {
+    flex: 1 1 220px; padding: 10px 12px; border-radius: 9px;
+    border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+    font: inherit; font-size: 0.85rem;
+  }
+  .cloud-form input:focus { border-color: var(--accent); outline: none; }
+  .cloud-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .cloud-panel .btn { padding: 9px 16px; }
 
   @media (max-width: 520px) {
     .card { padding: 20px; }
@@ -991,6 +1015,8 @@ const QUESTIONS = [
 ];
 
 const STORE_KEY = "ccaf.exam-history.v1";
+const CLOUD_KEY = "ccaf.cloud.v1";
+const CLOUD_TABLE = "exam_sessions";
 
 function makeQid(text) {
   let h = 5381;
@@ -1020,16 +1046,195 @@ function saveHistory(history) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(history)); } catch {}
 }
 
+function loadCloudConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CLOUD_KEY) || "null");
+    if (saved && saved.url && saved.key) {
+      return {
+        url: String(saved.url).trim().replace(/\/+$/, ""),
+        key: String(saved.key).trim()
+      };
+    }
+  } catch {}
+  return null;
+}
+
+function saveCloudConfig(cfg) {
+  try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg)); } catch {}
+}
+
+function clearCloudConfig() {
+  try { localStorage.removeItem(CLOUD_KEY); } catch {}
+}
+
+function newId() {
+  try {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  } catch {}
+  return "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function hydrateSession(session, answers) {
+  if (!session.id) session.id = newId();
+  if (!Array.isArray(session.answers)) {
+    session.answers = answers.filter((a) => a.ts === session.ts);
+  }
+  return session;
+}
+
+function hydrateHistory(history) {
+  history.sessions.forEach((s) => hydrateSession(s, history.answers));
+  return history;
+}
+
+function sessionToRow(session) {
+  return {
+    id: session.id,
+    client_ts: session.ts,
+    mode: session.mode,
+    correct: session.correct,
+    total: session.total,
+    scaled: session.scaled,
+    pct: session.pct,
+    duration_sec: session.durationSec,
+    answers: Array.isArray(session.answers) ? session.answers : []
+  };
+}
+
+function rowToSession(row) {
+  return {
+    id: row.id,
+    ts: row.client_ts,
+    mode: row.mode,
+    correct: row.correct,
+    total: row.total,
+    scaled: row.scaled,
+    pct: row.pct,
+    durationSec: row.duration_sec,
+    answers: Array.isArray(row.answers) ? row.answers : []
+  };
+}
+
+function cloudHeaders(cfg, extra) {
+  const headers = {
+    apikey: cfg.key,
+    Authorization: "Bearer " + cfg.key,
+    "Content-Type": "application/json"
+  };
+  return Object.assign(headers, extra || {});
+}
+
+function cloudUrl(cfg, query) {
+  return cfg.url + "/rest/v1/" + CLOUD_TABLE + (query || "");
+}
+
+async function cloudRead(cfg) {
+  const res = await fetch(cloudUrl(cfg, "?select=*&order=client_ts.asc"), {
+    headers: cloudHeaders(cfg)
+  });
+  if (!res.ok) throw new Error("Read failed (" + res.status + ")");
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
+async function cloudWrite(cfg, rows) {
+  if (!rows.length) return;
+  const res = await fetch(cloudUrl(cfg, "?on_conflict=id"), {
+    method: "POST",
+    headers: cloudHeaders(cfg, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify(rows)
+  });
+  if (!res.ok) throw new Error("Write failed (" + res.status + ")");
+}
+
+async function cloudDeleteAll(cfg) {
+  const res = await fetch(cloudUrl(cfg, "?id=not.is.null"), {
+    method: "DELETE",
+    headers: cloudHeaders(cfg, { Prefer: "return=minimal" })
+  });
+  if (!res.ok) throw new Error("Delete failed (" + res.status + ")");
+}
+
+function mergeRemote(history, rows) {
+  const seen = new Set(history.sessions.map((s) => s.id));
+  const answerKeys = new Set(history.answers.map((a) => a.ts + "|" + a.qid));
+  rows.forEach((row) => {
+    const session = rowToSession(row);
+    if (!session.id) return;
+    if (!seen.has(session.id)) {
+      history.sessions.push(session);
+      seen.add(session.id);
+    }
+    session.answers.forEach((a) => {
+      const key = a.ts + "|" + a.qid;
+      if (answerKeys.has(key)) return;
+      history.answers.push({ qid: a.qid, domain: a.domain, correct: a.correct, ts: a.ts });
+      answerKeys.add(key);
+    });
+  });
+  history.sessions.sort((a, b) => a.ts - b.ts);
+  if (history.answers.length > 5000) history.answers = history.answers.slice(-5000);
+}
+
+let cloudBusy = false;
+
+function setCloudStatus(text, kind) {
+  const el = $("cloud-status");
+  if (!el) return;
+  el.textContent = text;
+  el.className = "cloud-status" + (kind ? " " + kind : "");
+}
+
+async function syncCloud(options) {
+  const opts = options || {};
+  const cfg = loadCloudConfig();
+  if (!cfg) return { ok: false, reason: "unconfigured" };
+  if (cloudBusy) return { ok: false, reason: "busy" };
+  cloudBusy = true;
+  setCloudStatus("Syncing…", "busy");
+  try {
+    const history = hydrateHistory(loadHistory());
+    if (opts.pull !== false) mergeRemote(history, await cloudRead(cfg));
+    saveHistory(history);
+    if (opts.push !== false) await cloudWrite(cfg, history.sessions.map(sessionToRow));
+    setCloudStatus("Synced · " + history.sessions.length + " sessions", "ok");
+    updateHomeCount();
+    if (!$("insights").hidden) renderInsights();
+    return { ok: true };
+  } catch (err) {
+    setCloudStatus("Sync failed: " + err.message, "err");
+    return { ok: false, reason: "error", error: err };
+  } finally {
+    cloudBusy = false;
+  }
+}
+
+function pushSession(session) {
+  const cfg = loadCloudConfig();
+  if (!cfg || cloudBusy) return;
+  cloudBusy = true;
+  cloudWrite(cfg, [sessionToRow(session)])
+    .then(() => setCloudStatus("Synced · saved to cloud", "ok"))
+    .catch((err) => setCloudStatus("Cloud save failed: " + err.message, "err"))
+    .finally(() => { cloudBusy = false; });
+}
+
 function recordSession(items, mode, correct, total, scaled, pct, durationSec) {
   const history = loadHistory();
   const ts = Date.now();
-  history.sessions.push({ ts, mode, correct, total, scaled, pct, durationSec });
+  const session = {
+    id: newId(), ts, mode, correct, total, scaled, pct, durationSec, answers: []
+  };
   items.forEach((it) => {
     if (it.chosen === null) return;
-    history.answers.push({ qid: it.q.id, domain: it.q.domain, correct: it.isRight, ts });
+    const answer = { qid: it.q.id, domain: it.q.domain, correct: it.isRight, ts };
+    session.answers.push(answer);
+    history.answers.push(answer);
   });
+  history.sessions.push(session);
   if (history.answers.length > 5000) history.answers = history.answers.slice(-5000);
   saveHistory(history);
+  pushSession(session);
 }
 
 function escapeHtml(str) {
@@ -1342,6 +1547,7 @@ function updateHomeCount() {
 
 function renderInsights() {
   const history = loadHistory();
+  const cloud = loadCloudConfig();
   const sessions = history.sessions.slice().sort((a, b) => b.ts - a.ts);
   const qById = new Map(QUESTIONS.map((q) => [q.id, q]));
   const domainAcc = {};
@@ -1430,6 +1636,29 @@ function renderInsights() {
       </div>`;
   }).join("");
 
+  const cloudHost = cloud ? cloud.url.replace(/^https?:\/\//, "") : "";
+  const cloudPanel = `
+    <div class="cloud-panel">
+      <div class="cloud-head">
+        <h3>Cloud backup</h3>
+        <span id="cloud-status" class="cloud-status">${cloud ? "Connected" : "Not connected"}</span>
+      </div>
+      ${cloud ? `
+        <p class="insights-note">Saving to ${escapeHtml(cloudHost)}. Results now survive clearing this browser.</p>
+        <div class="cloud-actions">
+          <button class="btn primary" id="cloud-sync">Sync now</button>
+          <button class="btn ghost" id="cloud-disconnect">Disconnect</button>
+        </div>
+      ` : `
+        <p class="insights-note">Connect Supabase so results outlive this browser. <a href="supabase-schema.sql" target="_blank" rel="noopener">Run the setup SQL</a> once, then paste your project URL and anon key.</p>
+        <div class="cloud-form">
+          <input id="cloud-url" type="url" autocomplete="off" placeholder="https://your-project.supabase.co" />
+          <input id="cloud-key" type="password" autocomplete="off" placeholder="anon public key" />
+          <button class="btn primary" id="cloud-connect">Connect</button>
+        </div>
+      `}
+    </div>`;
+
   $("insights").innerHTML = `
     <div class="insights-head">
       <button class="btn ghost" id="insights-back">&larr; Back</button>
@@ -1454,19 +1683,61 @@ function renderInsights() {
       <h2 class="review-title">Recent sessions</h2>
       <div class="sessions">${sessionRows}</div>
     `}
+    ${cloudPanel}
     <div class="insights-foot">
-      <span class="insights-note">Saved locally in this browser. Clearing site data erases history.</span>
+      <span class="insights-note">${cloud ? "Backed up to Supabase. A local copy also stays in this browser." : "Saved locally in this browser. Clearing site data erases history."}</span>
       <button class="btn ghost" id="clear-history" ${sessions.length ? "" : "disabled"}>Clear history</button>
     </div>
   `;
 
   $("insights-back").addEventListener("click", () => showScreen("home"));
-  $("clear-history").addEventListener("click", () => {
+  $("clear-history").addEventListener("click", async () => {
     if (!confirm("Erase all saved exam history? This cannot be undone.")) return;
+    const cfg = loadCloudConfig();
     try { localStorage.removeItem(STORE_KEY); } catch {}
+    if (cfg) {
+      try { await cloudDeleteAll(cfg); }
+      catch (err) { alert("Local history cleared, but the cloud delete failed: " + err.message); }
+    }
     updateHomeCount();
     renderInsights();
   });
+  const connectBtn = $("cloud-connect");
+  if (connectBtn) {
+    connectBtn.addEventListener("click", async () => {
+      const url = ($("cloud-url").value || "").trim().replace(/\/+$/, "");
+      const key = ($("cloud-key").value || "").trim();
+      if (!/^https?:\/\//.test(url) || !key) {
+        setCloudStatus("Enter a valid project URL and anon key", "err");
+        return;
+      }
+      saveCloudConfig({ url, key });
+      connectBtn.disabled = true;
+      connectBtn.textContent = "Connecting…";
+      const result = await syncCloud();
+      if (!result.ok) {
+        clearCloudConfig();
+        connectBtn.disabled = false;
+        connectBtn.textContent = "Connect";
+      }
+    });
+  }
+  const syncBtn = $("cloud-sync");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      syncBtn.disabled = true;
+      const result = await syncCloud();
+      if (!result.ok) syncBtn.disabled = false;
+    });
+  }
+  const disconnectBtn = $("cloud-disconnect");
+  if (disconnectBtn) {
+    disconnectBtn.addEventListener("click", () => {
+      if (!confirm("Disconnect cloud backup? Local results stay, but new sessions won't be saved remotely.")) return;
+      clearCloudConfig();
+      renderInsights();
+    });
+  }
   showScreen("insights");
 }
 
@@ -1478,6 +1749,7 @@ $("quit").addEventListener("click", quit);
 $("open-insights").addEventListener("click", renderInsights);
 $("q-count").textContent = `${QUESTIONS.length} questions loaded`;
 updateHomeCount();
+if (loadCloudConfig()) syncCloud();
 
 document.addEventListener("keydown", (e) => {
   if ($("quiz").hidden) return;
