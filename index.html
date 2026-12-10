@@ -1177,6 +1177,7 @@ function mergeRemote(history, rows) {
 }
 
 let cloudBusy = false;
+let cloudQueue = Promise.resolve();
 
 function setCloudStatus(text, kind) {
   const el = $("cloud-status");
@@ -1193,6 +1194,7 @@ async function syncCloud(options) {
   cloudBusy = true;
   setCloudStatus("Syncing…", "busy");
   try {
+    await cloudQueue;
     const history = hydrateHistory(loadHistory());
     if (opts.pull !== false) mergeRemote(history, await cloudRead(cfg));
     saveHistory(history);
@@ -1211,30 +1213,93 @@ async function syncCloud(options) {
 
 function pushSession(session) {
   const cfg = loadCloudConfig();
-  if (!cfg || cloudBusy) return;
-  cloudBusy = true;
-  cloudWrite(cfg, [sessionToRow(session)])
+  if (!cfg) return;
+  const row = sessionToRow(session);
+  cloudQueue = cloudQueue
+    .then(() => cloudWrite(cfg, [row]))
     .then(() => setCloudStatus("Synced · saved to cloud", "ok"))
-    .catch((err) => setCloudStatus("Cloud save failed: " + err.message, "err"))
-    .finally(() => { cloudBusy = false; });
+    .catch((err) => setCloudStatus("Cloud save failed: " + err.message, "err"));
 }
 
-function recordSession(items, mode, correct, total, scaled, pct, durationSec) {
-  const history = loadHistory();
-  const ts = Date.now();
-  const session = {
-    id: newId(), ts, mode, correct, total, scaled, pct, durationSec, answers: []
+function mergeAnswersIntoLog(history, answers) {
+  const existing = new Map(history.answers.map((a) => [a.ts + "|" + a.qid, a]));
+  answers.forEach((a) => {
+    const key = a.ts + "|" + a.qid;
+    const entry = existing.get(key);
+    if (entry) {
+      entry.correct = a.correct;
+      entry.domain = a.domain;
+    } else {
+      const fresh = { qid: a.qid, domain: a.domain, correct: a.correct, ts: a.ts };
+      history.answers.push(fresh);
+      existing.set(key, fresh);
+    }
+  });
+  if (history.answers.length > 5000) history.answers = history.answers.slice(-5000);
+}
+
+function newSession(mode) {
+  return {
+    id: newId(),
+    ts: Date.now(),
+    mode,
+    correct: 0,
+    total: QUESTIONS.length,
+    scaled: 0,
+    pct: 0,
+    durationSec: 0,
+    completed: false,
+    answers: []
   };
+}
+
+function persistSession(session) {
+  const history = hydrateHistory(loadHistory());
+  const copy = JSON.parse(JSON.stringify(session));
+  const idx = history.sessions.findIndex((s) => s.id === copy.id);
+  if (idx >= 0) history.sessions[idx] = copy;
+  else history.sessions.push(copy);
+  history.sessions.sort((a, b) => a.ts - b.ts);
+  mergeAnswersIntoLog(history, copy.answers);
+  saveHistory(history);
+  pushSession(copy);
+  return copy;
+}
+
+function captureAnswer(pos) {
+  const session = state.session;
+  if (!session) return;
+  const chosen = state.answers[pos];
+  if (chosen === null || chosen === undefined) return;
+  const q = QUESTIONS[state.order[pos]];
+  const answer = { qid: q.id, domain: q.domain, correct: chosen === q.answer, ts: session.ts };
+  const existing = session.answers.find((a) => a.qid === q.id);
+  if (existing) Object.assign(existing, answer);
+  else session.answers.push(answer);
+
+  const total = session.total || QUESTIONS.length;
+  session.correct = session.answers.filter((a) => a.correct).length;
+  session.pct = total ? Math.round((session.correct / total) * 100) : 0;
+  session.scaled = total ? Math.round((session.correct / total) * MAX_SCORE) : 0;
+  session.durationSec = Math.round((Date.now() - state.startedAt) / 1000);
+  persistSession(session);
+}
+
+function finalizeSession(items, mode, correct, total, scaled, pct, durationSec) {
+  const session = state.session || (state.session = newSession(mode));
+  session.mode = mode;
+  session.correct = correct;
+  session.total = total;
+  session.scaled = scaled;
+  session.pct = pct;
+  session.durationSec = durationSec;
+  session.completed = true;
+  session.answers = [];
   items.forEach((it) => {
     if (it.chosen === null) return;
-    const answer = { qid: it.q.id, domain: it.q.domain, correct: it.isRight, ts };
-    session.answers.push(answer);
-    history.answers.push(answer);
+    session.answers.push({ qid: it.q.id, domain: it.q.domain, correct: it.isRight, ts: session.ts });
   });
-  history.sessions.push(session);
-  if (history.answers.length > 5000) history.answers = history.answers.slice(-5000);
-  saveHistory(history);
-  pushSession(session);
+  return persistSession(session);
 }
 
 function escapeHtml(str) {
@@ -1252,7 +1317,8 @@ const state = {
   startedAt: 0,
   timeLeft: EXAM_SECONDS,
   timerId: null,
-  recorded: false
+  recorded: false,
+  session: null
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1287,6 +1353,7 @@ function startQuiz(mode) {
   state.revealed = QUESTIONS.map(() => false);
   state.startedAt = Date.now();
   state.recorded = false;
+  state.session = newSession(mode);
   clearTimer();
   if (mode === "exam") startTimer();
   showScreen("quiz");
@@ -1393,6 +1460,7 @@ function selectOption(i) {
   if (state.mode === "practice" && state.revealed[pos]) return;
   state.answers[pos] = i;
   if (state.mode === "practice") state.revealed[pos] = true;
+  captureAnswer(pos);
   renderQuestion();
 }
 
@@ -1427,7 +1495,7 @@ function goPrev() {
 }
 
 function quit() {
-  const ok = confirm("Leave this session? Your progress will be lost.");
+  const ok = confirm("Leave this session? Questions you've already answered are saved, but this attempt won't be marked complete.");
   if (!ok) return;
   clearTimer();
   showScreen("home");
@@ -1459,7 +1527,7 @@ function showResults() {
     : `${pct}%`;
 
   if (!state.recorded) {
-    recordSession(items, state.mode, correct, total, scaled, pct, timeUsed);
+    finalizeSession(items, state.mode, correct, total, scaled, pct, timeUsed);
     state.recorded = true;
   }
 
@@ -1569,14 +1637,15 @@ function renderInsights() {
     perQ.set(a.qid, entry);
   });
 
-  const examSessions = sessions.filter((s) => s.mode === "exam");
+  const completedSessions = sessions.filter((s) => s.completed !== false);
+  const examSessions = completedSessions.filter((s) => s.mode === "exam");
   const bestExam = examSessions.length ? Math.max(...examSessions.map((s) => s.scaled)) : null;
   const passCount = examSessions.filter((s) => s.scaled >= PASS_SCORE).length;
   const avgPct = answeredTotal ? Math.round((answeredRight / answeredTotal) * 100) : null;
   const passRate = examSessions.length ? Math.round((passCount / examSessions.length) * 100) : null;
 
   const statCards = [
-    { value: sessions.length, label: "Sessions completed" },
+    { value: completedSessions.length, label: "Sessions completed" },
     { value: bestExam === null ? "—" : bestExam, label: "Best exam score" },
     { value: avgPct === null ? "—" : avgPct + "%", label: "All-time accuracy" },
     { value: passRate === null ? "—" : passRate + "%", label: "Exam pass rate" }
@@ -1621,10 +1690,12 @@ function renderInsights() {
 
   const sessionRows = sessions.slice(0, 8).map((s) => {
     const exam = s.mode === "exam";
+    const partial = s.completed === false;
     const score = exam ? `${s.correct}/${s.total} · ${s.scaled}/1000` : `${s.correct}/${s.total} · ${s.pct}%`;
     const verdict = exam
       ? ` · <span class="${s.scaled >= PASS_SCORE ? "session-pass" : "session-fail"}">${s.scaled >= PASS_SCORE ? "Pass" : "Fail"}</span>`
       : "";
+    const status = partial ? ` · <span class="session-fail">in progress</span>` : "";
     const when = new Date(s.ts).toLocaleString(undefined, {
       month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
     });
@@ -1632,7 +1703,7 @@ function renderInsights() {
       <div class="session-row">
         <span class="session-mode ${exam ? "exam" : ""}">${exam ? "Exam" : "Practice"}</span>
         <span class="session-date">${when}</span>
-        <span class="session-score">${score}${verdict}</span>
+        <span class="session-score">${score}${verdict}${status}</span>
       </div>`;
   }).join("");
 
